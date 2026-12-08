@@ -121,7 +121,8 @@ export function getProductFallbackImage(shape?: string, slug?: string): string {
 function mapRowToProduct(row: any): Product {
   const localMatch = PRODUCTS.find((p) => p.id === row.slug || p.id === row.id);
   const isContactLens =
-    (row.category?.slug || row.category || "").toLowerCase() === "contact-lenses";
+    (row.category?.slug || row.category || "").toLowerCase() === "contact-lenses" ||
+    (row.slug || "").toLowerCase().startsWith("so-cl-");
 
   const rawImages = (row.product_images || [])
     .slice()

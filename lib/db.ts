@@ -154,10 +154,14 @@ export async function getProducts(options?: {
     }
 
     return data.map((row: any) => {
+      const isContactLens =
+        (row.category?.slug || "").toLowerCase() === "contact-lenses" ||
+        (row.slug || "").toLowerCase().startsWith("so-cl-");
+
       const sortedImages = (row.images || [])
         .sort((a: any, b: any) => a.display_order - b.display_order)
         .map((img: any) => img.url?.trim())
-        .filter((url: string | undefined): url is string => Boolean(url && isValidProductImageUrl(url)));
+        .filter((url: string | undefined): url is string => Boolean(url && isValidProductImageUrl(url, isContactLens)));
 
       const mappedVariants: ProductVariant[] = (row.variants || []).map((v: any) => ({
         id: v.id,
@@ -242,10 +246,14 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
       return FALLBACK_PRODUCTS.find((p) => p.id === slug) || null;
     }
 
+    const isContactLens =
+      (data.category?.slug || "").toLowerCase() === "contact-lenses" ||
+      (data.slug || "").toLowerCase().startsWith("so-cl-");
+
     const sortedImages = (data.images || [])
       .sort((a: any, b: any) => a.display_order - b.display_order)
       .map((img: any) => img.url?.trim())
-      .filter((url: string | undefined): url is string => Boolean(url && isValidProductImageUrl(url)));
+      .filter((url: string | undefined): url is string => Boolean(url && isValidProductImageUrl(url, isContactLens)));
 
     return {
       id: data.slug,
