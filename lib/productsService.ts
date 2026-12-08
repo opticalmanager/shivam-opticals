@@ -63,7 +63,7 @@ export const PRODUCT_SLUG_ALIASES: Record<string, string> = {
   "rayban-3723-i-sunglasses": "rayban-3723-sunglasses",
 };
 
-export function isValidProductImageUrl(url?: string): boolean {
+export function isValidProductImageUrl(url?: string, allowContactLens = false): boolean {
   if (!url || typeof url !== "string") return false;
   const trimmed = url.trim();
   if (!trimmed.startsWith("/") && !trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
@@ -74,24 +74,29 @@ export function isValidProductImageUrl(url?: string): boolean {
     lower.includes("banner") ||
     lower.includes("promo") ||
     lower.includes("crop_") ||
-    lower.includes("inspect_") ||
-    lower.includes("precision1") ||
-    lower.includes("alcon") ||
-    lower.includes("contact_lens") ||
-    lower.includes("contact-lens") ||
-    lower.includes("baush") ||
-    lower.includes("bausch") ||
-    lower.includes("optima38") ||
-    lower.includes("optima") ||
-    lower.includes("biotrue") ||
-    lower.includes("purevision") ||
-    lower.includes("acuvue") ||
-    lower.includes("coopervision") ||
-    lower.includes("freshlook") ||
-    lower.includes("soflens") ||
-    lower.includes("airoptix") ||
-    lower.includes("air_optix") ||
-    lower.includes("dailies")
+    lower.includes("inspect_")
+  ) {
+    return false;
+  }
+  if (
+    !allowContactLens &&
+    (lower.includes("precision1") ||
+      lower.includes("alcon") ||
+      lower.includes("contact_lens") ||
+      lower.includes("contact-lens") ||
+      lower.includes("baush") ||
+      lower.includes("bausch") ||
+      lower.includes("optima38") ||
+      lower.includes("optima") ||
+      lower.includes("biotrue") ||
+      lower.includes("purevision") ||
+      lower.includes("acuvue") ||
+      lower.includes("coopervision") ||
+      lower.includes("freshlook") ||
+      lower.includes("soflens") ||
+      lower.includes("airoptix") ||
+      lower.includes("air_optix") ||
+      lower.includes("dailies"))
   ) {
     return false;
   }
@@ -115,6 +120,8 @@ export function getProductFallbackImage(shape?: string, slug?: string): string {
  */
 function mapRowToProduct(row: any): Product {
   const localMatch = PRODUCTS.find((p) => p.id === row.slug || p.id === row.id);
+  const isContactLens =
+    (row.category?.slug || row.category || "").toLowerCase() === "contact-lenses";
 
   const rawImages = (row.product_images || [])
     .slice()
@@ -124,7 +131,7 @@ function mapRowToProduct(row: any): Product {
         (a.display_order || 0) - (b.display_order || 0)
     )
     .map((img: any) => img.url?.trim())
-    .filter((url: string | undefined): url is string => Boolean(url && isValidProductImageUrl(url)));
+    .filter((url: string | undefined): url is string => Boolean(url && isValidProductImageUrl(url, isContactLens)));
 
   const defaultFallback = getProductFallbackImage(row.shape || localMatch?.shape, row.slug || localMatch?.slug);
 
@@ -132,8 +139,8 @@ function mapRowToProduct(row: any): Product {
     rawImages.length > 0
       ? rawImages
       : localMatch?.images && localMatch.images.length > 0
-      ? localMatch.images.filter(isValidProductImageUrl)
-      : row.img && isValidProductImageUrl(row.img)
+      ? localMatch.images.filter((u) => isValidProductImageUrl(u, isContactLens))
+      : row.img && isValidProductImageUrl(row.img, isContactLens)
       ? [row.img]
       : [defaultFallback];
 
@@ -149,14 +156,14 @@ function mapRowToProduct(row: any): Product {
       ? row.product_variants.map((v: any) => {
           // 1. Direct matched images by variant_id
           const directImages = (row.product_images || [])
-            .filter((img: any) => img.variant_id === v.id && isValidProductImageUrl(img.url || img.image_url))
+            .filter((img: any) => img.variant_id === v.id && isValidProductImageUrl(img.url || img.image_url, isContactLens))
             .sort(
               (a: any, b: any) =>
                 (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0) ||
                 (a.display_order || 0) - (b.display_order || 0)
             )
             .map((img: any) => (img.url || img.image_url)?.trim())
-            .filter((url: string | undefined): url is string => Boolean(url && isValidProductImageUrl(url)));
+            .filter((url: string | undefined): url is string => Boolean(url && isValidProductImageUrl(url, isContactLens)));
 
           // 2. Fallback token-based match in image URLs if directImages is empty
           let fallbackImages: string[] = [];
@@ -171,10 +178,10 @@ function mapRowToProduct(row: any): Product {
               fallbackImages = (row.product_images || [])
                 .filter((img: any) => {
                   const url = (img.url || img.image_url || "").toLowerCase();
-                  return isValidProductImageUrl(url) && rawTokens.some((tok) => url.includes(tok.toLowerCase()));
+                  return isValidProductImageUrl(url, isContactLens) && rawTokens.some((tok) => url.includes(tok.toLowerCase()));
                 })
                 .map((img: any) => (img.url || img.image_url)?.trim())
-                .filter((url: string | undefined): url is string => Boolean(url && isValidProductImageUrl(url)));
+                .filter((url: string | undefined): url is string => Boolean(url && isValidProductImageUrl(url, isContactLens)));
             }
           }
 
@@ -199,14 +206,14 @@ function mapRowToProduct(row: any): Product {
               });
               if (sister) {
                 sisterImages = (row.product_images || [])
-                  .filter((img: any) => img.variant_id === sister.id && isValidProductImageUrl(img.url || img.image_url))
+                  .filter((img: any) => img.variant_id === sister.id && isValidProductImageUrl(img.url || img.image_url, isContactLens))
                   .sort(
                     (a: any, b: any) =>
                       (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0) ||
                       (a.display_order || 0) - (b.display_order || 0)
                   )
                   .map((img: any) => (img.url || img.image_url)?.trim())
-                  .filter((url: string | undefined): url is string => Boolean(url && isValidProductImageUrl(url)));
+                  .filter((url: string | undefined): url is string => Boolean(url && isValidProductImageUrl(url, isContactLens)));
               }
             }
           }
