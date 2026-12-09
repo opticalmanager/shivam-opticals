@@ -171,9 +171,20 @@ function mapRowToProduct(row: any): Product {
           if (directImages.length === 0) {
             const rawTokens = [
               v.sku?.split("-").pop(),
-              ...(v.color_name || "").split(/[\s/_-]+/),
+              ...(v.color_name || "")
+                .replace(/[()]/g, " ")
+                .split(/[\s/_-]+/),
               v.barcode,
-            ].filter((t): t is string => Boolean(t && t.length >= 2 && !/^(black|brown|gold|grey|gray|blue|green|unisex|men|women)$/i.test(t)));
+            ].filter(
+              (t): t is string =>
+                Boolean(
+                  t &&
+                    t.length >= 3 &&
+                    !/^(black|brown|gold|grey|gray|blue|green|red|silver|rose|polished|matte|shiny|dark|light|transparent|havana|tortoise|metal|acetate|unisex|men|women|46|47|48|49|50|51|52|53|54|55|56|57|58|60)$/i.test(
+                      t
+                    )
+                )
+            );
 
             if (rawTokens.length > 0) {
               fallbackImages = (row.product_images || [])
