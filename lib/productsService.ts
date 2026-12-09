@@ -437,6 +437,13 @@ export async function getCatalogProducts(forceRefresh = false): Promise<Product[
     }
 
     const mapped: Product[] = allRows.map(mapRowToProduct);
+    // Prioritize eyewear frames (eyeglasses, sunglasses, meta-smart) ahead of contact lenses
+    // while preserving newest-first (created_at DESC) ordering within each group.
+    mapped.sort((a, b) => {
+      const aIsCL = a.category === "contact-lenses" || a.type === "contact-lenses" ? 1 : 0;
+      const bIsCL = b.category === "contact-lenses" || b.type === "contact-lenses" ? 1 : 0;
+      return aIsCL - bIsCL;
+    });
     cachedProducts = mapped;
     return mapped;
   } catch (err) {

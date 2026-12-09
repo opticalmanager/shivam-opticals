@@ -251,10 +251,13 @@ export function HomePageClient({ initialProducts = [] }: { initialProducts?: Pro
       .finally(() => setIsLoading(false));
   }, []);
 
-  // Filter products for collection section
+  // Filter products for collection section (frames only on homepage showcase)
   const filteredProducts = useMemo(() => {
     return productsList
       .filter((p) => {
+        if (p.category === "contact-lenses" || p.type === "contact-lenses") {
+          return false;
+        }
         if (
           selectedShape !== "all" &&
           (p.shape || "").toLowerCase() !== selectedShape.toLowerCase()
@@ -269,14 +272,17 @@ export function HomePageClient({ initialProducts = [] }: { initialProducts?: Pro
       .slice(0, 10);
   }, [productsList, selectedShape, collectionTab]);
 
-  // Recommended products dynamically filtered by patron demographic
+  // Recommended products dynamically filtered by patron demographic (frames only)
   const recommendedProducts = useMemo(() => {
-    const list = productsList.filter((p) => {
+    const frameProducts = productsList.filter(
+      (p) => p.category !== "contact-lenses" && p.type !== "contact-lenses"
+    );
+    const list = frameProducts.filter((p) => {
       if (recCategory === "kids") return p.gender === "kids";
       if (recCategory === "women") return p.gender === "women" || p.gender === "unisex";
       return p.gender === "men" || p.gender === "unisex";
     });
-    return list.length > 0 ? list.slice(0, 8) : productsList.slice(0, 8);
+    return list.length > 0 ? list.slice(0, 8) : frameProducts.slice(0, 8);
   }, [productsList, recCategory]);
 
   return (
